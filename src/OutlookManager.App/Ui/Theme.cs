@@ -83,6 +83,35 @@ public static class Theme
         }
     }
 
+    // ---------- 分割視窗 ----------
+
+    /// <summary>設定左欄（Panel1）寬度；視窗還沒排好時，等有實際大小再套用。</summary>
+    public static void SplitLeft(SplitContainer sc, Func<int> width) =>
+        WhenReady(sc, () => sc.SplitterDistance = Clamp(sc, width()));
+
+    /// <summary>設定右欄（Panel2）寬度。</summary>
+    public static void SplitRight(SplitContainer sc, Func<int> width) =>
+        WhenReady(sc, () => sc.SplitterDistance = Clamp(sc, sc.Width - sc.SplitterWidth - width()));
+
+    private static int Clamp(SplitContainer sc, int d)
+    {
+        var max = Math.Max(sc.Panel1MinSize, sc.Width - sc.Panel2MinSize - sc.SplitterWidth);
+        return Math.Clamp(d, sc.Panel1MinSize, max);
+    }
+
+    private static void WhenReady(SplitContainer sc, Action apply)
+    {
+        if (sc.Width > 400) { try { apply(); } catch { } return; }
+        EventHandler? h = null;
+        h = (_, _) =>
+        {
+            if (sc.Width <= 400) return;
+            sc.SizeChanged -= h;
+            try { apply(); } catch { }
+        };
+        sc.SizeChanged += h;
+    }
+
     // ---------- 控制項工廠 ----------
 
     public static Button Button(string text, EventHandler? click = null, bool primary = false, Color? fore = null, Color? back = null)

@@ -48,7 +48,7 @@ public sealed class ComposeForm : Form
         split.Panel1.Controls.Add(BuildEditor());
         split.Panel2.Controls.Add(BuildPicker());
         split.Panel2.BackColor = Color.White;
-        Load += (_, _) => { try { split.SplitterDistance = Math.Max(400, split.Width - 320); } catch { } };
+        Theme.SplitRight(split, () => Font.Height * 22);
 
         Controls.Add(split);
         Controls.Add(top);
@@ -116,7 +116,7 @@ public sealed class ComposeForm : Form
         t.Controls.Add(_body);
         t.SetColumnSpan(_body, 2);
 
-        var att = new TableLayoutPanel { Dock = DockStyle.Fill, ColumnCount = 2, Height = 90, AutoSize = false };
+        var att = new TableLayoutPanel { Dock = DockStyle.Fill, ColumnCount = 2, AutoSize = false, Margin = new Padding(0, 4, 0, 10) };
         att.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
         att.ColumnStyles.Add(new ColumnStyle(SizeType.AutoSize));
         att.Controls.Add(_attachments, 0, 0);
@@ -125,7 +125,7 @@ public sealed class ComposeForm : Form
             if (_attachments.SelectedIndex >= 0) _attachments.Items.RemoveAt(_attachments.SelectedIndex);
         });
         att.Controls.Add(remove, 1, 0);
-        t.RowStyles.Add(new RowStyle(SizeType.Absolute, 90));
+        t.RowStyles.Add(new RowStyle(SizeType.Absolute, 100));
         t.Controls.Add(att);
         t.SetColumnSpan(att, 2);
 

@@ -20,7 +20,7 @@ public sealed class MainForm : Form
     private readonly Dictionary<string, Button> _nav = new();
     private readonly Dictionary<string, Func<Control>> _factories;
     private readonly Dictionary<string, Control> _views = new();
-    private readonly Label _fontLabel = new() { AutoSize = true, ForeColor = Color.White, Margin = new Padding(4, 8, 4, 4), TextAlign = ContentAlignment.MiddleCenter };
+    private readonly Label _fontLabel = new() { AutoSize = true, ForeColor = Color.White, Margin = new Padding(4, 12, 4, 4) };
     private readonly Label _statusMode = Theme.Label("");
     private readonly Label _statusMessage = Theme.Label("", bold: true);
     private readonly Label _statusRight = Theme.Label("", Theme.Muted);
@@ -132,7 +132,9 @@ public sealed class MainForm : Form
         var font = Theme.Flow(wrap: false);
         font.BackColor = Theme.NavyLight;
         font.Padding = new Padding(6, 2, 6, 2);
-        font.Controls.Add(Theme.Label("字型", Theme.Hex("#D6E2F2")));
+        var fontTitle = Theme.Label("字型", Theme.Hex("#D6E2F2"));
+        fontTitle.Margin = new Padding(4, 12, 4, 4);
+        font.Controls.Add(fontTitle);
         var smaller = Theme.Bold(Theme.Button("A−", (_, _) => ChangeFont(-1)));
         var bigger = Theme.Bold(Theme.Button("A＋", (_, _) => ChangeFont(+1)));
         smaller.AccessibleName = "縮小字型";

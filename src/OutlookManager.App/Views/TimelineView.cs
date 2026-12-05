@@ -7,7 +7,7 @@ namespace OutlookManager.App.Views;
 public sealed class TimelineView : UserControl, IAppView
 {
     private readonly AppState _s;
-    private readonly ComboBox _who = new() { Width = 320, DropDownStyle = ComboBoxStyle.DropDown, AutoCompleteMode = AutoCompleteMode.SuggestAppend, AutoCompleteSource = AutoCompleteSource.ListItems };
+    private readonly ComboBox _who = new() { Width = 420, DropDownStyle = ComboBoxStyle.DropDown, AutoCompleteMode = AutoCompleteMode.SuggestAppend, AutoCompleteSource = AutoCompleteSource.ListItems };
     private readonly RadioButton _person = new() { Text = "只有這個人", AutoSize = true, Checked = true, Margin = new Padding(8, 6, 3, 3) };
     private readonly RadioButton _company = new() { Text = "整家公司（同網域）", AutoSize = true, Margin = new Padding(3, 6, 3, 3) };
     private readonly ComboBox _period = new() { DropDownStyle = ComboBoxStyle.DropDownList, Width = 130 };
@@ -16,7 +16,7 @@ public sealed class TimelineView : UserControl, IAppView
     private readonly CheckBox _attach = new() { Text = "只看有附件", AutoSize = true, Margin = new Padding(8, 6, 3, 3) };
     private readonly Label _name = Theme.Label("", bold: true, scale: 1.35f);
     private readonly Label _sub = Theme.Label("", Theme.Muted);
-    private readonly FlowLayoutPanel _stats = Theme.Flow();
+    private readonly FlowLayoutPanel _stats = Theme.Flow(wrap: false);
     private readonly TimelinePanel _timeline = new() { Dock = DockStyle.Fill };
     private readonly WebBrowser _printer = new() { Visible = false, ScriptErrorsSuppressed = true };
     private List<ContactInfo> _choices = new();

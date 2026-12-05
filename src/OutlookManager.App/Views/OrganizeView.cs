@@ -29,6 +29,7 @@ public sealed class OrganizeView : UserControl, IAppView
     private OrganizeFolder? _editing;
     private (string Back, string Fore) _color;
     private bool _loaded;
+    private SplitContainer? _split;
 
     public OrganizeView(AppState state)
     {
@@ -111,7 +112,8 @@ public sealed class OrganizeView : UserControl, IAppView
         var split = new SplitContainer { Dock = DockStyle.Fill, FixedPanel = FixedPanel.Panel1, BorderStyle = BorderStyle.None };
         split.Panel1.Controls.Add(left);
         split.Panel2.Controls.Add(right);
-        Load += (_, _) => { try { split.SplitterDistance = 300; } catch { } };
+        _split = split;
+        split.Panel1MinSize = 160;
         Controls.Add(split);
         Controls.Add(_flow);
 
@@ -137,6 +139,7 @@ public sealed class OrganizeView : UserControl, IAppView
     public void ApplyFont()
     {
         _folders.ItemHeight = (int)(Font.Height * 2.8);
+        if (_split != null) Theme.SplitLeft(_split, () => Font.Height * 17);
         _folders.Invalidate();
         _addresses.Height = Font.Height * 9;
         _addresses.Width = Font.Height * 30;

@@ -77,20 +77,15 @@ public sealed class MailView : UserControl, IAppView
         _tree.BeforeSelect += (_, e) => { if (e.Node?.Tag is not string) e.Cancel = true; };
         _s.MailChanged += (_, _) => { if (Visible) RefreshAll(); else _dirty = true; };
         _s.SettingsChanged += (_, _) => { if (_loaded) { BuildToolbarActions(); BuildLegend(); _grid.Invalidate(); } };
-        Load += (_, _) =>
-        {
-            try
-            {
-                _outer.SplitterDistance = 240;
-                _inner.SplitterDistance = Math.Max(300, (int)(_inner.Width * 0.55));
-            }
-            catch { }
-        };
+        _outer.Panel1MinSize = 120;
+        _inner.Panel1MinSize = 250;
+        _inner.Panel2MinSize = 200;
     }
 
     // ---------------- 版面 ----------------
 
     private readonly FlowLayoutPanel _actions = Theme.Flow(wrap: false);
+    private readonly CheckBox _previewToggle = new() { Text = "預覽窗格", AutoSize = true, Checked = true, Margin = new Padding(12, 9, 3, 3) };
 
     private void BuildToolbar()
     {
@@ -105,12 +100,21 @@ public sealed class MailView : UserControl, IAppView
         _toolbar.Controls.Add(Theme.Button("轉寄", (_, _) => WithSelected(Forward)));
         _toolbar.Controls.Add(_actions);
         _toolbar.Controls.Add(Theme.Button("立即整理", (_, _) => OrganizeNow()));
+        _toolbar.Controls.Add(_previewToggle);
+        _previewToggle.CheckedChanged += (_, _) =>
+        {
+            _inner.Panel2Collapsed = !_previewToggle.Checked;
+            _s.Settings.ShowPreviewPane = _previewToggle.Checked;
+            _s.SaveSettings();
+        };
+        var search = Theme.Flow(wrap: false);
         var searchLabel = Theme.Label("搜尋", Theme.Muted);
         searchLabel.Margin = new Padding(16, 9, 3, 3);
-        _toolbar.Controls.Add(searchLabel);
+        search.Controls.Add(searchLabel);
         _search.Margin = new Padding(3, 6, 3, 3);
         _search.TextChanged += (_, _) => FillGrid();
-        _toolbar.Controls.Add(_search);
+        search.Controls.Add(_search);
+        _toolbar.Controls.Add(search);
         BuildToolbarActions();
     }
 
@@ -228,8 +232,15 @@ public sealed class MailView : UserControl, IAppView
     {
         _boldFont = new Font(Font, FontStyle.Bold);
         Theme.FitGridRows(_grid);
-        _grid.Columns[0].Width = (int)(Font.Height * 3.2);
-        _grid.Columns[4].Width = (int)(Font.Height * 5.5);
+        _grid.Columns[0].Width = (int)(Font.Height * 2.2);
+        _grid.Columns[1].MinimumWidth = Font.Height * 4;
+        _grid.Columns[2].MinimumWidth = Font.Height * 8;
+        _grid.Columns[3].MinimumWidth = Font.Height * 3;
+        _grid.Columns[4].Width = (int)(Font.Height * 4.8);
+        _previewToggle.Checked = _s.Settings.ShowPreviewPane;
+        _inner.Panel2Collapsed = !_s.Settings.ShowPreviewPane;
+        Theme.SplitLeft(_outer, () => Font.Height * 14);
+        Theme.SplitRight(_inner, () => Math.Max(Font.Height * 24, (int)(_inner.Width * 0.42)));
         _tree.ItemHeight = (int)(Font.Height * 1.7);
         _menu.Font = Font;
         if (_loaded) BuildTree();
@@ -344,7 +355,7 @@ public sealed class MailView : UserControl, IAppView
         _grid.Rows.Clear();
         foreach (var m in list)
         {
-            var mark = (m.Importance == 2 ? "！" : "") + (m.HasAttachments ? " 附件" : "");
+            var mark = (m.Importance == 2 ? "！" : "") + (m.HasAttachments ? "附" : "");
             var who = m.IsSent ? "→ " + m.To : m.SenderName;
             var i = _grid.Rows.Add(mark.Trim(), who, m.Subject, m.Categories, Theme.FormatTime(m.Time));
             _grid.Rows[i].Tag = m;
@@ -431,8 +442,8 @@ public sealed class MailView : UserControl, IAppView
             _attachments.Controls.Add(link);
         }
 
-        var zoom = (int)(_s.Settings.BodyZoom * (_s.Settings.FontSize / 10.5f));
-        _browser.DocumentText = BuildHtml(d, zoom, Font.FontFamily.Name);
+        var zoom = _s.Settings.BodyZoom / 100f * (_s.Settings.FontSize / 10.5f);
+        _browser.DocumentText = BuildHtml(d, zoom, Font.FontFamily.Name, Font.SizeInPoints * _s.Settings.BodyZoom / 100f);
 
         if (m.UnRead)
         {
@@ -440,23 +451,26 @@ public sealed class MailView : UserControl, IAppView
         }
     }
 
-    private static string BuildHtml(MailDetail d, int zoom, string family)
+    private static string BuildHtml(MailDetail d, float zoom, string family, float textPt)
     {
-        var style = $"<meta http-equiv=\"X-UA-Compatible\" content=\"IE=edge\"><meta charset=\"utf-8\">" +
-                    $"<style>body{{zoom:{zoom}%;font-family:'{family}','Microsoft JhengHei',sans-serif;margin:10px;word-wrap:break-word}}</style>";
-        if (!string.IsNullOrWhiteSpace(d.HtmlBody))
+        var inv = System.Globalization.CultureInfo.InvariantCulture;
+        var head = "<meta http-equiv=\"X-UA-Compatible\" content=\"IE=edge\"><meta charset=\"utf-8\">";
+        if (string.IsNullOrWhiteSpace(d.HtmlBody))
         {
-            var html = d.HtmlBody;
-            var i = html.IndexOf("<head", StringComparison.OrdinalIgnoreCase);
-            if (i >= 0)
-            {
-                var close = html.IndexOf('>', i);
-                return html.Insert(close + 1, style);
-            }
-            return "<html><head>" + style + "</head><body>" + html + "</body></html>";
+            // 純文字信：直接用字級，不用縮放
+            return "<html><head>" + head + "<style>body{font-family:'" + family + "','Microsoft JhengHei',sans-serif;font-size:" +
+                   textPt.ToString("0.#", inv) + "pt;margin:10px;line-height:1.6}</style></head><body><div style=\"white-space:pre-wrap;word-wrap:break-word\">" +
+                   WebUtility.HtmlEncode(d.TextBody) + "</div></body></html>";
         }
-        return "<html><head>" + style + "</head><body><div style=\"white-space:pre-wrap\">" +
-               WebUtility.HtmlEncode(d.TextBody) + "</div></body></html>";
+        var style = head + "<style>body{zoom:" + zoom.ToString("0.00", inv) + ";margin:10px;word-wrap:break-word}</style>";
+        var html = d.HtmlBody;
+        var i = html.IndexOf("<head", StringComparison.OrdinalIgnoreCase);
+        if (i >= 0)
+        {
+            var close = html.IndexOf('>', i);
+            if (close > 0) return html.Insert(close + 1, style);
+        }
+        return "<html><head>" + style + "</head><body>" + html + "</body></html>";
     }
 
     private void SaveAttachment(MailItemInfo m, AttachmentInfo a)

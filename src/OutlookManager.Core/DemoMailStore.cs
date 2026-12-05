@@ -41,7 +41,7 @@ public sealed class DemoMailStore : IMailStore
             Subject = subject,
             Time = time,
             IsSent = sent,
-            To = to,
+            To = sent ? to : (string.IsNullOrEmpty(to) ? "我 <me@example-corp.com.tw>" : to),
             Importance = importance,
             UnRead = unread,
             HasAttachments = attach,

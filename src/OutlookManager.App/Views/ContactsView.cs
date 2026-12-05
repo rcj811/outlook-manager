@@ -21,6 +21,7 @@ public sealed class ContactsView : UserControl, IAppView
     private Dictionary<string, Color> _catColors = new();
     private bool _loaded;
     private ContactInfo? _current;
+    private SplitContainer? _outer, _inner;
 
     public ContactsView(AppState state)
     {
@@ -84,10 +85,11 @@ public sealed class ContactsView : UserControl, IAppView
         var outer = new SplitContainer { Dock = DockStyle.Fill, FixedPanel = FixedPanel.Panel1, BorderStyle = BorderStyle.None };
         outer.Panel1.Controls.Add(left);
         outer.Panel2.Controls.Add(inner);
-        Load += (_, _) =>
-        {
-            try { outer.SplitterDistance = 220; inner.SplitterDistance = Math.Max(300, inner.Width - 380); } catch { }
-        };
+        _outer = outer;
+        _inner = inner;
+        outer.Panel1MinSize = 120;
+        inner.Panel1MinSize = 250;
+        inner.Panel2MinSize = 200;
 
         Controls.Add(outer);
         Controls.Add(toolbar);
@@ -103,6 +105,9 @@ public sealed class ContactsView : UserControl, IAppView
     public void ApplyFont()
     {
         Theme.FitGridRows(_grid);
+        _grid.Columns[0].Width = Font.Height * 2;
+        if (_outer != null) Theme.SplitLeft(_outer, () => Font.Height * 13);
+        if (_inner != null) Theme.SplitRight(_inner, () => Font.Height * 24);
         _cats.ItemHeight = (int)(Font.Height * 1.8);
         _catMenu.Font = Font;
         _autoMenu.Font = Font;
