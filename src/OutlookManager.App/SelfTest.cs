@@ -33,10 +33,21 @@ internal static class SelfTest
             Pump();
             Check(store.GetMails(store.InboxPath + "\\重要", 100).Count == 4, "開啟時自動整理：陳經理 4 封移到「重要」");
 
+            var shots = Path.Combine(Path.GetDirectoryName(Path.GetFullPath(logPath))!, "selftest-shots");
+            Directory.CreateDirectory(shots);
+            void Shot(string name)
+            {
+                using var bmp = new Bitmap(form.Width, form.Height);
+                form.DrawToBitmap(bmp, new Rectangle(0, 0, form.Width, form.Height));
+                bmp.Save(Path.Combine(shots, name + ".png"), System.Drawing.Imaging.ImageFormat.Png);
+            }
+            form.Size = new Size(1320, 860);
+            Pump();
             foreach (var key in new[] { "mail", "contacts", "timeline", "backup", "organize", "settings", "mail" })
             {
                 form.ShowViewForTest(key);
                 Pump();
+                Shot("1_" + key);
                 Log("畫面 OK：" + key);
             }
 
@@ -44,7 +55,7 @@ internal static class SelfTest
             {
                 settings.FontLevel = level;
                 state.SaveSettings();
-                foreach (var key in new[] { "mail", "contacts", "timeline", "organize" }) { form.ShowViewForTest(key); Pump(); }
+                foreach (var key in new[] { "mail", "contacts", "timeline", "organize" }) { form.ShowViewForTest(key); Pump(); if (level is 0 or 4) Shot($"2_font{level}_{key}"); }
                 Log($"字型等級 {AppSettings.FontLevelNames[level]} OK");
             }
             settings.FontLevel = 1;
@@ -60,10 +71,19 @@ internal static class SelfTest
             var chen = state.Contacts.First(c => c.FullName == "陳經理");
             state.ShowHistory(chen);
             Pump();
+            Shot("3_timeline_chen");
             Log("往來紀錄 OK");
 
             // 對話框
-            using (var c = new ComposeForm(state, new OutgoingMail { To = { "chen@example.com.tw" }, Subject = "測試" })) { c.Show(); Pump(); c.Close(); }
+            using (var c = new ComposeForm(state, new OutgoingMail { To = { "chen@example.com.tw" }, Subject = "測試" }))
+            {
+                c.Font = form.Font;
+                c.Show(); Pump();
+                using var bmp = new Bitmap(c.Width, c.Height);
+                c.DrawToBitmap(bmp, new Rectangle(0, 0, c.Width, c.Height));
+                bmp.Save(Path.Combine(shots, "4_compose.png"));
+                c.Close();
+            }
             using (var c = new ContactEditForm(chen, new[] { "客戶" })) { c.Show(); Pump(); c.Close(); }
             using (var c = new ContactPickerForm(state.Contacts, "測試")) { c.Show(); Pump(); c.Close(); }
             Log("對話框 OK");

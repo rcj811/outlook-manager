@@ -34,6 +34,13 @@ jobs:
           Get-Content selftest.log
           if ($p.ExitCode -ne 0) { throw "自我測試失敗（代碼 $($p.ExitCode)）" }
 
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: selftest-screenshots
+          path: selftest-shots/
+          retention-days: 7
+
       - name: 加入說明檔
         shell: pwsh
         run: Copy-Item README.md publish\使用說明.md
