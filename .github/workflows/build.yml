@@ -1,0 +1,45 @@
+name: build
+
+on:
+  push:
+    branches: [ main ]
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: windows-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 8.0.x
+
+      - name: 核心邏輯測試
+        run: dotnet run --project tests/OutlookManager.Core.Tests -c Release
+
+      - name: 編譯並打包（單一執行檔，免安裝 .NET）
+        run: >
+          dotnet publish src/OutlookManager.App/OutlookManager.App.csproj -c Release -r win-x64
+          --self-contained true -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true
+          -p:EnableCompressionInSingleFile=true -p:DebugType=none -o publish
+
+      - name: 介面自我測試（示範資料，開啟所有畫面）
+        shell: pwsh
+        run: |
+          $p = Start-Process -FilePath publish\OutlookManager.exe -ArgumentList '--selftest', "$PWD\selftest.log" -PassThru
+          if (-not $p.WaitForExit(180000)) { $p.Kill(); Get-Content selftest.log -ErrorAction SilentlyContinue; throw "自我測試逾時" }
+          Get-Content selftest.log
+          if ($p.ExitCode -ne 0) { throw "自我測試失敗（代碼 $($p.ExitCode)）" }
+
+      - name: 加入說明檔
+        shell: pwsh
+        run: Copy-Item README.md publish\使用說明.md
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: OutlookManager-win-x64
+          path: publish/
+          retention-days: 30
