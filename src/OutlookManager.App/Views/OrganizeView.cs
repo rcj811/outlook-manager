@@ -138,7 +138,7 @@ public sealed class OrganizeView : UserControl, IAppView
     public void ApplyFont()
     {
         _folders.ItemHeight = (int)(Font.Height * 2.8);
-        if (_split != null) Theme.SplitLeft(_split, () => Font.Height * 17);
+        if (_split != null) Theme.SplitLeft(_split, () => Math.Min(Font.Height * 16, (int)(_split.Width * 0.32)));
         _folders.Invalidate();
         _addresses.Height = Font.Height * 9;
         _addresses.Width = Font.Height * 30;

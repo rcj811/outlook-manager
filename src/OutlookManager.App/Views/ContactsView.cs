@@ -43,12 +43,14 @@ public sealed class ContactsView : UserControl, IAppView
         toolbar.Controls.Add(Theme.Button("寄信給勾選的人", (_, _) => MailChecked()));
         toolbar.Controls.Add(Theme.Button("匯出 Excel（CSV）", (_, _) => Export()));
         toolbar.Controls.Add(Theme.Button("重新整理", (_, _) => Reload()));
+        var search = Theme.Flow(wrap: false);
         var sl = Theme.Label("搜尋", Theme.Muted);
         sl.Margin = new Padding(16, 9, 3, 3);
-        toolbar.Controls.Add(sl);
+        search.Controls.Add(sl);
         _search.Margin = new Padding(3, 6, 3, 3);
         _search.TextChanged += (_, _) => FillGrid();
-        toolbar.Controls.Add(_search);
+        search.Controls.Add(_search);
+        toolbar.Controls.Add(search);
 
         // 左：類別
         var left = new Panel { Dock = DockStyle.Fill, BackColor = Theme.Side, Padding = new Padding(8) };
@@ -103,8 +105,8 @@ public sealed class ContactsView : UserControl, IAppView
     {
         Theme.FitGridRows(_grid);
         _grid.Columns[0].Width = Font.Height * 2;
-        if (_outer != null) Theme.SplitLeft(_outer, () => Font.Height * 13);
-        if (_inner != null) Theme.SplitRight(_inner, () => Font.Height * 24);
+        if (_outer != null) Theme.SplitLeft(_outer, () => Math.Min(Font.Height * 12, (int)(_outer.Width * 0.22)));
+        if (_inner != null) Theme.SplitRight(_inner, () => Math.Min(Font.Height * 22, (int)(_inner.Width * 0.42)));
         _cats.ItemHeight = (int)(Font.Height * 1.8);
         _catMenu.Font = Font;
         _autoMenu.Font = Font;

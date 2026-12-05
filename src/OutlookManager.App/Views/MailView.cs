@@ -41,6 +41,16 @@ public sealed class MailView : UserControl, IAppView
         AllowWebBrowserDrop = false,
         WebBrowserShortcutsEnabled = true,
     };
+    private readonly RichTextBox _text = new()
+    {
+        Dock = DockStyle.Fill,
+        ReadOnly = true,
+        BorderStyle = BorderStyle.None,
+        BackColor = Color.White,
+        DetectUrls = true,
+        Visible = false,
+    };
+    private int _pendingZoom = 100;
     private readonly FlowLayoutPanel _attachments = Theme.Flow();
     private readonly FlowLayoutPanel _previewButtons = Theme.Flow();
     private readonly TableLayoutPanel _preview = new() { Dock = DockStyle.Fill, BackColor = Color.White, ColumnCount = 1, Padding = new Padding(14, 10, 14, 10) };
@@ -201,6 +211,12 @@ public sealed class MailView : UserControl, IAppView
         _preview.Controls.Add(_meta, 0, 2);
         var bodyHost = new Panel { Dock = DockStyle.Fill, BorderStyle = BorderStyle.FixedSingle, Margin = new Padding(0, 8, 0, 8) };
         bodyHost.Controls.Add(_browser);
+        bodyHost.Controls.Add(_text);
+        _text.LinkClicked += (_, e) =>
+        {
+            try { Process.Start(new ProcessStartInfo(e.LinkText!) { UseShellExecute = true }); } catch { }
+        };
+        _browser.DocumentCompleted += (_, _) => ApplyBrowserZoom();
         _preview.Controls.Add(bodyHost, 0, 3);
         _preview.Controls.Add(_attachments, 0, 4);
         _preview.Controls.Add(_previewButtons, 0, 5);
@@ -236,8 +252,8 @@ public sealed class MailView : UserControl, IAppView
         _grid.Columns[4].Width = (int)(Font.Height * 4.8);
         _previewToggle.Checked = _s.Settings.ShowPreviewPane;
         _inner.Panel2Collapsed = !_s.Settings.ShowPreviewPane;
-        Theme.SplitLeft(_outer, () => Font.Height * 14);
-        Theme.SplitRight(_inner, () => Math.Max(Font.Height * 24, (int)(_inner.Width * 0.42)));
+        Theme.SplitLeft(_outer, () => Math.Min(Font.Height * 13, (int)(_outer.Width * 0.24)));
+        Theme.SplitRight(_inner, () => Math.Min(Math.Max(Font.Height * 20, (int)(_inner.Width * 0.40)), (int)(_inner.Width * 0.5)));
         _tree.ItemHeight = (int)(Font.Height * 1.7);
         _menu.Font = Font;
         if (_loaded) BuildTree();
@@ -404,7 +420,9 @@ public sealed class MailView : UserControl, IAppView
         _meta.Text = "";
         _attachments.Controls.Clear();
         _previewButtons.Visible = false;
-        _browser.DocumentText = "<html><body style='font-family:sans-serif;color:#888'></body></html>";
+        _text.Visible = false;
+        _browser.Visible = true;
+        _browser.DocumentText = "<html><body></body></html>";
     }
 
     private void ShowMail(MailItemInfo m)
@@ -439,8 +457,21 @@ public sealed class MailView : UserControl, IAppView
             _attachments.Controls.Add(link);
         }
 
-        var zoom = _s.Settings.BodyZoom / 100f * (_s.Settings.FontSize / 10.5f);
-        _browser.DocumentText = BuildHtml(d, zoom, Font.FontFamily.Name, Font.SizeInPoints * _s.Settings.BodyZoom / 100f);
+        if (string.IsNullOrWhiteSpace(d.HtmlBody))
+        {
+            // 純文字信：用文字框顯示，字級跟著程式設定
+            _text.Font = new Font(Font.FontFamily, Font.Size * _s.Settings.BodyZoom / 100f);
+            _text.Text = d.TextBody;
+            _text.Visible = true;
+            _browser.Visible = false;
+        }
+        else
+        {
+            _pendingZoom = (int)(_s.Settings.BodyZoom * (_s.Settings.FontSize / 10.5f));
+            _text.Visible = false;
+            _browser.Visible = true;
+            _browser.DocumentText = BuildHtml(d);
+        }
 
         if (m.UnRead)
         {
@@ -448,18 +479,20 @@ public sealed class MailView : UserControl, IAppView
         }
     }
 
-    private static string BuildHtml(MailDetail d, float zoom, string family, float textPt)
+    /// <summary>用瀏覽元件本身的縮放（等同 IE 的 Ctrl＋滾輪），HTML 信裡寫死的字級也會一起放大。</summary>
+    private void ApplyBrowserZoom()
     {
-        var inv = System.Globalization.CultureInfo.InvariantCulture;
-        var head = "<meta http-equiv=\"X-UA-Compatible\" content=\"IE=edge\"><meta charset=\"utf-8\">";
-        if (string.IsNullOrWhiteSpace(d.HtmlBody))
+        try
         {
-            // 純文字信：直接用字級，不用縮放
-            return "<html><head>" + head + "<style>body{font-family:'" + family + "','Microsoft JhengHei',sans-serif;font-size:" +
-                   textPt.ToString("0.#", inv) + "pt;margin:10px;line-height:1.6}</style></head><body><div style=\"white-space:pre-wrap;word-wrap:break-word\">" +
-                   WebUtility.HtmlEncode(d.TextBody) + "</div></body></html>";
+            dynamic? ax = _browser.ActiveXInstance;
+            ax?.ExecWB(63 /* OLECMDID_OPTICAL_ZOOM */, 2 /* DONTPROMPTUSER */, Math.Clamp(_pendingZoom, 10, 1000), IntPtr.Zero);
         }
-        var style = head + "<style>body{zoom:" + zoom.ToString("0.00", inv) + ";margin:10px;word-wrap:break-word}</style>";
+        catch { }
+    }
+
+    private static string BuildHtml(MailDetail d)
+    {
+        var style = "<meta http-equiv=\"X-UA-Compatible\" content=\"IE=edge\"><meta charset=\"utf-8\"><style>body{margin:10px;word-wrap:break-word}</style>";
         var html = d.HtmlBody;
         var i = html.IndexOf("<head", StringComparison.OrdinalIgnoreCase);
         if (i >= 0)
