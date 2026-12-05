@@ -87,9 +87,6 @@ public sealed class ContactsView : UserControl, IAppView
         outer.Panel2.Controls.Add(inner);
         _outer = outer;
         _inner = inner;
-        outer.Panel1MinSize = 120;
-        inner.Panel1MinSize = 250;
-        inner.Panel2MinSize = 200;
 
         Controls.Add(outer);
         Controls.Add(toolbar);

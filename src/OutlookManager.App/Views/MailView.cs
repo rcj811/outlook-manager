@@ -77,9 +77,6 @@ public sealed class MailView : UserControl, IAppView
         _tree.BeforeSelect += (_, e) => { if (e.Node?.Tag is not string) e.Cancel = true; };
         _s.MailChanged += (_, _) => { if (Visible) RefreshAll(); else _dirty = true; };
         _s.SettingsChanged += (_, _) => { if (_loaded) { BuildToolbarActions(); BuildLegend(); _grid.Invalidate(); } };
-        _outer.Panel1MinSize = 120;
-        _inner.Panel1MinSize = 250;
-        _inner.Panel2MinSize = 200;
     }
 
     // ---------------- 版面 ----------------

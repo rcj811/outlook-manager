@@ -113,7 +113,6 @@ public sealed class OrganizeView : UserControl, IAppView
         split.Panel1.Controls.Add(left);
         split.Panel2.Controls.Add(right);
         _split = split;
-        split.Panel1MinSize = 160;
         Controls.Add(split);
         Controls.Add(_flow);
 
