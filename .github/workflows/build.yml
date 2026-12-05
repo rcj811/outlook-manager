@@ -46,13 +46,14 @@ jobs:
 
       - name: 截圖存到 selftest-shots 分支（方便檢查版面）
         if: always() && github.event_name == 'push'
+        continue-on-error: true
         shell: pwsh
         run: |
           if (-not (Test-Path selftest-shots)) { exit 0 }
-          git config user.name "github-actions"
-          git config user.email "github-actions@users.noreply.github.com"
           Push-Location selftest-shots
           git init -q -b selftest-shots
+          git config user.name "github-actions"
+          git config user.email "github-actions@users.noreply.github.com"
           git add .
           git commit -q -m "screenshots for ${{ github.sha }}"
           git push -f "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}" selftest-shots
